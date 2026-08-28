@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
-import { Home, MessageSquare, Info, FileText } from "lucide-react";
+import { Home, MessageSquare, Info, FileText, FlaskConical } from "lucide-react";
 
 import Header from "./components/Header";
 import Sidebar from "./components/Sidebar";
 import RightSidebar from "./components/RightSidebar";
 import ChatWindow from "./components/ChatWindow";
 import ResumeModal from "./components/ResumeModal";
+
+import EvaluationDashboard from "./components/evaluation/EvaluationDashboard";
 
 import { askQuestion, fetchProfile } from "./services/api";
 
@@ -125,9 +127,8 @@ function App() {
         )}
 
         <div
-          className={`fixed inset-y-0 left-0 z-50 w-80 bg-white transform transition-transform duration-250 ease-in-out lg:static lg:translate-x-0 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
+          className={`fixed inset-y-0 left-0 z-50 w-80 bg-white transform transition-transform duration-250 ease-in-out lg:static lg:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
         >
           <Sidebar
             onNewChat={handleNewChat}
@@ -246,6 +247,12 @@ function App() {
               profile={profile}
             />
           )}
+
+          {activeTab === "evaluation" && (
+            <EvaluationDashboard />
+          )}
+
+          
         </main>
 
         <div className="hidden lg:block w-96 shrink-0">
@@ -253,10 +260,10 @@ function App() {
         </div>
       </div>
 
-      <nav className="flex lg:hidden items-center justify-around bg-white/95 backdrop-blur-md border-t border-slate-200/90 py-1 px-2 z-30 shadow-md h-12 shrink-0">
+      <nav className="flex lg:hidden items-center justify-around bg-white/95 backdrop-blur-md border-t border-slate-200/90 py-1 px-1 z-30 shadow-md h-12 shrink-0">
         <button
           onClick={() => setActiveTab("home")}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[9px] font-semibold transition ${
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[9px] font-semibold transition ${
             activeTab === "home"
               ? "text-purple-700 bg-purple-50"
               : "text-slate-500 hover:text-slate-900"
@@ -268,7 +275,7 @@ function App() {
 
         <button
           onClick={() => setActiveTab("chat")}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[9px] font-semibold transition ${
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[9px] font-semibold transition ${
             activeTab === "chat"
               ? "text-purple-700 bg-purple-50"
               : "text-slate-500 hover:text-slate-900"
@@ -279,8 +286,20 @@ function App() {
         </button>
 
         <button
+          onClick={() => setActiveTab("evaluation")}
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[9px] font-semibold transition ${
+            activeTab === "evaluation"
+              ? "text-purple-700 bg-purple-50"
+              : "text-slate-500 hover:text-slate-900"
+          }`}
+        >
+          <FlaskConical size={16} />
+          <span>Eval</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab("about")}
-          className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[9px] font-semibold transition ${
+          className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[9px] font-semibold transition ${
             activeTab === "about"
               ? "text-purple-700 bg-purple-50"
               : "text-slate-500 hover:text-slate-900"
@@ -292,7 +311,7 @@ function App() {
 
         <button
           onClick={() => setResumeOpen(true)}
-          className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-[9px] font-semibold text-slate-500 hover:text-purple-700 transition"
+          className="flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[9px] font-semibold text-slate-500 hover:text-purple-700 transition"
         >
           <FileText size={16} />
           <span>CV</span>

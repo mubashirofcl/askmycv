@@ -2,6 +2,7 @@ import {
   Plus,
   Home,
   MessageSquare,
+  FlaskConical,
   Info,
   Sparkles,
   Code2,
@@ -87,7 +88,10 @@ function Sidebar({
 
           <nav className="space-y-0.5">
             <button
-              onClick={() => setActiveTab("home")}
+              onClick={() => {
+                setActiveTab("home");
+                onClose?.();
+              }}
               className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                 activeTab === "home"
                   ? "bg-blue-50 text-blue-700 border border-blue-200/80 font-bold"
@@ -99,7 +103,10 @@ function Sidebar({
             </button>
 
             <button
-              onClick={() => setActiveTab("chat")}
+              onClick={() => {
+                setActiveTab("chat");
+                onClose?.();
+              }}
               className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                 activeTab === "chat"
                   ? "bg-blue-50 text-blue-700 border border-blue-200/80 font-bold"
@@ -111,7 +118,25 @@ function Sidebar({
             </button>
 
             <button
-              onClick={() => setActiveTab("about")}
+              onClick={() => {
+                setActiveTab("evaluation");
+                onClose?.();
+              }}
+              className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
+                activeTab === "evaluation"
+                  ? "bg-purple-50 text-purple-700 border border-purple-200/80 font-bold"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              <FlaskConical size={14} />
+              <span>Evaluation</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setActiveTab("about");
+                onClose?.();
+              }}
               className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition ${
                 activeTab === "about"
                   ? "bg-blue-50 text-blue-700 border border-blue-200/80 font-bold"

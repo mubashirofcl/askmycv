@@ -1,18 +1,45 @@
 const { generateEmbedding } = require("./embedding.service");
 const { retrieveRelevantChunks } = require("./retrieval.service");
 const { filterRelevantChunks } = require("../utils/relevance");
-const { generateAnswer } = require("./llm.service");
+const { generateAnswerWithUsage } = require("./llm.service");
 const { buildRagPrompt } = require("../prompts/rag.prompt");
 
-const askRag = async (question) => {
+const FALLBACK_ANSWER =
+  "I couldn't find that information in the provided CV.";
+
+const askRag = async (
+  question,
+  {
+    debug = false,
+    promptVersion = "v1",
+    maxCompletionTokens = 1000,
+  } = {}
+) => {
+  const startTime = Date.now();
+
   const queryVector = await generateEmbedding(question);
-  const chunks = await retrieveRelevantChunks(queryVector);
-  const relevantChunks = filterRelevantChunks(chunks);
+
+  const retrievedChunks = await retrieveRelevantChunks(queryVector);
+
+  const relevantChunks = filterRelevantChunks(retrievedChunks);
 
   if (relevantChunks.length === 0) {
     return {
-      answer: "I couldn't find that information in the provided CV.",
+      answer: FALLBACK_ANSWER,
       sources: [],
+      ...(debug && {
+        debug: {
+          retrievedChunks,
+          filteredChunks: [],
+          promptVersion,
+          latencyMs: Date.now() - startTime,
+          usage: {
+            inputTokens: 0,
+            outputTokens: 0,
+            totalTokens: 0,
+          },
+        },
+      }),
     };
   }
 
@@ -20,11 +47,15 @@ const askRag = async (question) => {
     .map((chunk, index) => {
       return `
 SOURCE ${index + 1}
+
 Type: ${chunk.type}
+
 Section: ${chunk.section || "General"}
+
 Project: ${chunk.project || "General"}
 
 Content:
+
 ${chunk.content}
 `;
     })
@@ -33,18 +64,25 @@ ${chunk.content}
   const prompt = buildRagPrompt({
     context,
     question,
+    version: promptVersion,
   });
 
-  const answer = await generateAnswer([
+  const llmResult = await generateAnswerWithUsage(
+    [
+      {
+        role: "system",
+        content: "You are a professional portfolio assistant.",
+      },
+      {
+        role: "user",
+        content: prompt,
+      },
+    ],
     {
-      role: "system",
-      content: "You are a professional portfolio assistant.",
-    },
-    {
-      role: "user",
-      content: prompt,
-    },
-  ]);
+      promptVersion,
+      maxCompletionTokens,
+    }
+  );
 
   const sources = relevantChunks.map((chunk) => ({
     type: chunk.type,
@@ -54,10 +92,25 @@ ${chunk.content}
     content: chunk.content,
   }));
 
-  return {
-    answer,
+  const latencyMs = Date.now() - startTime;
+
+  const result = {
+    answer: llmResult.answer,
     sources,
   };
+
+  if (debug) {
+    result.debug = {
+      retrievedChunks,
+      filteredChunks: relevantChunks,
+      promptVersion,
+      latencyMs,
+      usage: llmResult.usage,
+      context,
+    };
+  }
+
+  return result;
 };
 
 module.exports = {
