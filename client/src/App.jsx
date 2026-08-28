@@ -73,6 +73,7 @@ function App() {
           role: "assistant",
           content: response.answer,
           sources: response.sources || [],
+          typed: false,
         },
       ]);
     } catch (error) {
@@ -85,6 +86,7 @@ function App() {
           content:
             "I couldn't process your question right now. Please try again.",
           sources: [],
+          typed: false,
         },
       ]);
     } finally {

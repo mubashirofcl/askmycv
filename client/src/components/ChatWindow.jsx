@@ -103,6 +103,7 @@ function ChatWindow({
               key={index}
               message={message}
               userInitials={userInitials}
+              onTyping={scrollToBottom}
             />
           ))}
 

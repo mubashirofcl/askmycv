@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Bot, CheckCheck, Copy, Check } from "lucide-react";
 import SourceCitation from "./SourceCitation";
 
@@ -19,15 +19,17 @@ function parseLineWithBold(text, keyPrefix) {
   });
 }
 
-function FormattedContent({ content }) {
-  if (!content) return null;
+function FormattedContent({ content, isTyping }) {
+  if (!content && !isTyping) return null;
 
-  const lines = content.split("\n");
+  const lines = (content || "").split("\n");
   const elements = [];
   let currentList = [];
 
   lines.forEach((line, idx) => {
     const trimmed = line.trim();
+    const isLastLine = idx === lines.length - 1;
+
     if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
       currentList.push(
         <li
@@ -35,6 +37,9 @@ function FormattedContent({ content }) {
           className="ml-4 list-disc marker:text-blue-600 pl-1 text-slate-700"
         >
           {parseLineWithBold(trimmed.substring(2), `li-${idx}`)}
+          {isTyping && isLastLine && (
+            <span className="inline-block w-1.5 h-3.5 ml-1 bg-blue-600 animate-pulse align-middle rounded-xs" />
+          )}
         </li>,
       );
     } else {
@@ -55,6 +60,9 @@ function FormattedContent({ content }) {
             className="text-xs sm:text-sm leading-relaxed text-slate-700"
           >
             {parseLineWithBold(trimmed, `p-${idx}`)}
+            {isTyping && isLastLine && (
+              <span className="inline-block w-1.5 h-3.5 ml-1 bg-blue-600 animate-pulse align-middle rounded-xs" />
+            )}
           </p>,
         );
       }
@@ -72,13 +80,53 @@ function FormattedContent({ content }) {
   return <div className="space-y-1.5">{elements}</div>;
 }
 
-function Message({ message, userInitials }) {
+function Message({ message, userInitials, onTyping }) {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
 
+  const fullContent = message.content || "";
+  const [displayedLength, setDisplayedLength] = useState(() => {
+    if (isUser || !fullContent || message.typed) {
+      return fullContent.length;
+    }
+    return 0;
+  });
+
+  useEffect(() => {
+    if (isUser || !fullContent) return;
+
+    if (displayedLength < fullContent.length) {
+      const remaining = fullContent.length - displayedLength;
+      const step = Math.max(
+        1,
+        Math.min(remaining, Math.ceil(fullContent.length / 180)),
+      );
+
+      const timer = setTimeout(() => {
+        setDisplayedLength((prev) => {
+          const next = Math.min(prev + step, fullContent.length);
+          if (next === fullContent.length) {
+            message.typed = true;
+          }
+          return next;
+        });
+        if (onTyping) {
+          onTyping();
+        }
+      }, 25);
+
+      return () => clearTimeout(timer);
+    }
+  }, [displayedLength, fullContent, isUser, message, onTyping]);
+
+  const isTyping = !isUser && displayedLength < fullContent.length;
+  const displayedContent = isUser
+    ? fullContent
+    : fullContent.substring(0, displayedLength);
+
   const handleCopy = () => {
-    if (message.content) {
-      navigator.clipboard.writeText(message.content);
+    if (fullContent) {
+      navigator.clipboard.writeText(fullContent);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -86,7 +134,9 @@ function Message({ message, userInitials }) {
 
   return (
     <div
-      className={`flex gap-2.5 sm:gap-3 ${isUser ? "justify-end" : "justify-start"} animate-fade-in`}
+      className={`flex gap-2.5 sm:gap-3 ${
+        isUser ? "justify-end" : "justify-start"
+      } animate-fade-in`}
     >
       {!isUser && (
         <div className="mt-0.5 flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-theme-gradient text-white shadow-md shadow-blue-950/25">
@@ -132,10 +182,10 @@ function Message({ message, userInitials }) {
 
         {isUser ? (
           <p className="whitespace-pre-wrap text-xs sm:text-sm leading-relaxed font-medium text-white break-words">
-            {message.content}
+            {fullContent}
           </p>
         ) : (
-          <FormattedContent content={message.content} />
+          <FormattedContent content={displayedContent} isTyping={isTyping} />
         )}
 
         {isUser && (
@@ -144,7 +194,7 @@ function Message({ message, userInitials }) {
           </div>
         )}
 
-        {!isUser && <SourceCitation sources={message.sources} />}
+        {!isUser && !isTyping && <SourceCitation sources={message.sources} />}
       </div>
 
       {isUser && (
