@@ -126,7 +126,7 @@ const evaluateSingleTest = async (
       actualAnswer,
       testCase.expectedKeywords
     );
-  }
+  } 
 
   const classification = classifyFailure({
     retrievalPassed,
